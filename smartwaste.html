@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Green City Waste Rewards - Full App</title>
+    <style>
+        :root {
+            --primary: #1b5e20;
+            --secondary: #2e7d32;
+            --accent: #43a047;
+            --light: #e8f5e9;
+            --danger: #d32f2f;
+            /* History Category Colors */
+            --history-reward: #2e7d32;
+            --history-order: #1976d2;
+            --history-donation: #d32f2f;
+            --history-payment: #f57c00;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light); margin: 0; color: #333; }
+        .hidden { display: none !important; }
+
+        /* AUTHENTICATION STYLES */
+        #authContainer { max-width: 400px; margin: 80px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .auth-box h2 { color: var(--primary); text-align: center; margin-bottom: 25px; }
+
+        /* LAYOUT & SIDEBAR */
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar { width: 260px; background: linear-gradient(180deg, var(--primary), var(--secondary)); color: white; padding: 25px; position: fixed; height: 100%; box-sizing: border-box; }
+        .sidebar h2 { text-align: center; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 15px; }
+        .sidebar button { width: 100%; padding: 12px; margin: 10px 0; border: none; background: rgba(255,255,255,0.1); color: white; cursor: pointer; border-radius: 8px; text-align: left; transition: 0.3s; }
+        .sidebar button:hover { background: var(--accent); transform: translateX(5px); }
+        .sidebar button.active { background: white; color: var(--primary); font-weight: bold; }
+
+        .main { margin-left: 260px; width: calc(100% - 260px); padding: 20px; box-sizing: border-box; }
+        header { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* UI COMPONENTS */
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        h2 { color: var(--primary); margin-top: 0; }
+        input, select, button.action { width: 100%; padding: 12px; margin-top: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        button.action { background: var(--secondary); color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button.action:hover { background: var(--primary); }
+        
+        .wallet-stat { background: #f1f8e9; padding: 20px; border-radius: 10px; text-align: center; border: 1px solid #c8e6c9; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
+        .qr-box { border: 2px dashed var(--secondary); padding: 40px; text-align: center; margin-top: 15px; cursor: pointer; border-radius: 10px; background: #fafafa; }
+        
+        /* FILTER BUTTONS */
+        .filter-group { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .filter-btn { 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+            border: 1px solid #ddd; 
+            background: white; 
+            cursor: pointer; 
+            font-size: 0.85rem; 
+            transition: 0.2s;
+        }
+        .filter-btn:hover { background: #f0f0f0; }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* HISTORY BARS */
+        .history-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            padding: 15px; 
+            background: white; 
+            margin-bottom: 10px; 
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-left: 6px solid #ccc;
+        }
+        .hist-earn { border-left-color: var(--history-reward); }
+        .hist-order { border-left-color: var(--history-order); }
+        .hist-donation { border-left-color: var(--history-donation); }
+        .hist-spend { border-left-color: var(--history-payment); }
+
+        .hist-content { display: flex; flex-direction: column; }
+        .hist-date { font-size: 0.75rem; color: #888; margin-top: 4px; }
+        .hist-tag { font-size: 0.7rem; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 2px; }
+        
+        @media (max-width: 768px) {
+            .sidebar { width: 70px; padding: 10px; }
+            .sidebar h2, .sidebar button span { display: none; }
+            .main { margin-left: 70px; width: calc(100% - 70px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="authContainer">
+    <div id="registerBox" class="auth-box">
+        <h2>🌱 Create Account</h2>
+        <input type="text" id="regName" placeholder="Full Name">
+        <input type="email" id="regEmail" placeholder="Email Address">
+        <input type="text" id="regPhone" placeholder="Phone Number">
+        <input type="password" id="regPass" placeholder="Password">
+        <input type="password" id="regConfirm" placeholder="Confirm Password">
+        <button class="action" onclick="handleRegister()">Register & Join</button>
+        <p style="text-align:center; font-size:14px;">Already have an account? <a href="#" onclick="toggleAuth(true)">Login</a></p>
+    </div>
+
+    <div id="loginBox" class="auth-box hidden">
+        <h2>Welcome Back</h2>
+        <input type="text" id="loginId" placeholder="Full Name used during Registration">
+        <input type="password" id="loginPass" placeholder="Password">
+        <label style="font-size:14px;"><input type="checkbox" id="rememberMe"> Remember Me</label>
+        <button class="action" onclick="handleLogin()">Login</button>
+        <p style="text-align:center; font-size:14px;">New user? <a href="#" onclick="toggleAuth(false)">Register</a></p>
+    </div>
+</div>
+
+<div id="mainApp" class="layout hidden">
+    <div class="sidebar">
+        <h2>GREEN CITY</h2>
+        <button onclick="showSection('summarySection')" class="nav-btn">📊 My Wallet</button>
+        <button onclick="showSection('binSection')" class="nav-btn">♻️ Waste Bin</button>
+        <button onclick="showSection('qrSection')" class="nav-btn">📱 QR Pay</button>
+        <button onclick="showSection('orderSection')" class="nav-btn">🍴 Food Order</button>
+        <button onclick="showSection('donateSection')" class="nav-btn">❤️ Donate</button>
+        <button onclick="showSection('historySection')" class="nav-btn">📜 History</button>
+        <button onclick="logout()" style="margin-top:50px; color:#ffcdd2;">Logout</button>
+    </div>
+
+    <div class="main">
+        <header>
+            <div>
+                <h1 style="margin:0; font-size:1.5rem;">Rewards Dashboard</h1>
+                <p id="userWelcome" style="margin:0; color:#666;"></p>
+            </div>
+            <div class="wallet-stat" style="padding:10px 20px;">
+                <strong style="color:var(--primary)">Balance: ₹<span id="navBalance">0</span></strong>
+            </div>
+        </header>
+
+        <div class="container">
+            <div id="summarySection" class="section">
+                <div class="card">
+                    <h2>📊 Account Overview</h2>
+                    <div class="wallet-stat">
+                        <span style="font-size:1.1rem; color:#666;">Current Balance</span><br>
+                        <span style="font-size:2.5rem; font-weight:bold; color:var(--primary)">₹<span id="sumBalance">0</span></span>
+                    </div>
+                    <div class="stat-grid">
+                        <div class="wallet-stat" style="background:#e3f2fd; border-color:#bbdefb">
+                            <small>Total Earned</small><br><strong>₹<span id="sumEarned">0</span></strong>
+                        </div>
+                        <div class="wallet-stat" style="background:#fff3e0; border-color:#ffe0b2">
+                            <small>Total Spent</small><br><strong>₹<span id="sumUsed">0</span></strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="binSection" class="section hidden">
+                <div class="card">
+                    <h2>♻️ Dispose & Earn</h2>
+                    <p>Select waste type to receive instant credit.</p>
+                    <select id="wasteType" onchange="updateWastePreview()">
+                        <option value="Plastic">Plastic (₹2 reward)</option>
+                        <option value="Wet">Wet Waste (₹1 reward)</option>
+                        <option value="Dry">Dry Waste (₹1 reward)</option>
+                        <option value="Glass">Glass (₹1 reward)</option>
+                    </select>
+                    
+                    <div id="wastePreview" style="margin-top: 15px; padding: 15px; background: #f9f9f9; border-radius: 8px; border: 1px dashed var(--secondary);">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Estimated Weight:</span>
+                            <strong id="previewWeight">0.3 kg</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+                            <span>Expected Reward:</span>
+                            <strong style="color: var(--primary);">₹<span id="previewReward">2</span></strong>
+                        </div>
+                    </div>
+                    <button class="action" onclick="scanWaste()">Confirm Disposal</button>
+                </div>
+            </div>
+
+            <div id="qrSection" class="section hidden">
+                <div class="card">
+                    <h2>📱 Scan to Pay</h2>
+                    <input type="text" id="phonePay" placeholder="Shop Phone Number">
+                    <div class="qr-box" onclick="document.getElementById('qrInputArea').classList.remove('hidden')">
+                        📷 CLICK TO SCAN MERCHANT QR
+                    </div>
+                    <div id="qrInputArea" class="hidden" style="margin-top:15px;">
+                        <input type="number" id="payAmount" placeholder="Enter Amount to Pay">
+                        <button class="action" onclick="processPayment()">Confirm Payment</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="orderSection" class="section hidden">
+                <div class="card">
+                    <h2>🍴 Premium Green Food Delivery</h2>
+                    <label>Step 1: Choose or Type Restaurant</label>
+                    <input type="text" id="resSelectorInput" list="restaurantList" placeholder="Start typing restaurant name..." oninput="showFoodGroups()">
+                    <datalist id="restaurantList">
+                        <option value="The Grand Kitchen">
+                        <option value="Spice Route">
+                        <option value="Healthy Bowl Café">
+                        <option value="Green Palace">
+                        <option value="Eco Bistro">
+                    </datalist>
+
+                    <div id="foodGroupSection" class="hidden" style="margin-top:15px;">
+                        <label>Step 2: Choose Cuisine/Category</label>
+                        <select id="cuisineGroup" onchange="populateDetailedMenu()">
+                            <option value="">-- Select Variety --</option>
+                            <option value="Tiffins">Breakfast & Tiffins</option>
+                            <option value="Chinese">Chinese Street Style</option>
+                            <option value="NorthIndian">North Indian Curries</option>
+                            <option value="SouthIndian">South Indian Special</option>
+                            <option value="Burgers">Burgers & Sandwiches</option>
+                            <option value="Pizza">Handcrafted Pizza</option>
+                            <option value="Biryani">Biryani Varieties</option>
+                            <option value="Starters">Starters & Kebabs</option>
+                            <option value="CoolDrinks">Cold Beverages</option>
+                            <option value="HotDrinks">Hot Beverages</option>
+                            <option value="Desserts">Sweet Desserts</option>
+                        </select>
+                    </div>
+
+                    <div id="menuSelectionArea" class="hidden" style="margin-top:15px;">
+                        <label>Step 3: Select Food Item</label>
+                        <select id="detailedFoodItem"></select>
+                        <div style="background:#f1f8e9; padding:20px; border-radius:10px; border: 1px solid var(--accent); margin: 20px 0;">
+                            <h3 style="margin-top:0; color:var(--primary);">🌿 Nature-Eco Packaging Options</h3>
+                            <p style="font-size:0.85rem; color:#555;">Choose eco-friendly options to reduce city plastic!</p>
+                            <label><input type="checkbox" id="ecoBag"> No Plastic Bag (+₹1 Reward)</label><br>
+                            <label><input type="checkbox" id="ecoBox"> No Plastic Boxes (+₹1 Reward)</label><br>
+                            <label><input type="checkbox" id="ecoCutlery"> No Plastic Cutlery (+₹1 Reward)</label>
+                        </div>
+                        <label>Step 4: Payment Method</label>
+                        <select id="finalPayMethod">
+                            <option value="Online">Online (Wallet Balance)</option>
+                            <option value="Cash">Cash on Delivery</option>
+                        </select>
+                        <button class="action" onclick="finalizeFoodOrder()">Confirm Order</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="donateSection" class="section hidden">
+                <div class="card">
+                    <h2>❤️ Community Donation</h2>
+                    <div class="qr-box">NGO QR CODE</div>
+                    <input type="number" id="donAmount" placeholder="Enter Donation Amount">
+                    <button class="action" onclick="processDonation()">Donate Now</button>
+                </div>
+            </div>
+
+            <div id="historySection" class="section hidden">
+                <h2>📜 Activity History</h2>
+                <div class="filter-group">
+                    <button class="filter-btn active" onclick="filterHistory('all', this)">All</button>
+                    <button class="filter-btn" onclick="filterHistory('earn', this)">Rewards</button>
+                    <button class="filter-btn" onclick="filterHistory('order', this)">Food Orders</button>
+                    <button class="filter-btn" onclick="filterHistory('donation', this)">Donations</button>
+                    <button class="filter-btn" onclick="filterHistory('spend', this)">Payments</button>
+                </div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const megaMenu = {
+        "Tiffins": [{n: "Masala Dosa", p: 80}, {n: "Idli Sambar", p: 60}, {n: "Vada (2pc)", p: 50}, {n: "Onion Uttapam", p: 90}, {n: "Puri Bhaji", p: 70}, {n: "Upma", p: 45}],
+        "Chinese": [{n: "Veg Noodles", p: 120}, {n: "Chicken Noodles", p: 150}, {n: "Veg Fried Rice", p: 110}, {n: "Gobi Manchurian", p: 130}, {n: "Chilli Chicken", p: 180}, {n: "Spring Rolls", p: 100}],
+        "NorthIndian": [{n: "Paneer Butter Masala", p: 210}, {n: "Butter Chicken", p: 260}, {n: "Dal Makhani", p: 180}, {n: "Mix Veg Curry", p: 160}, {n: "Butter Naan", p: 40}, {n: "Kadai Paneer", p: 220}],
+        "SouthIndian": [{n: "Sambar Rice", p: 80}, {n: "Curd Rice", p: 70}, {n: "Lemon Rice", p: 75}, {n: "Chicken 65", p: 210}, {n: "Fish Fry", p: 250}, {n: "Appam with Stew", p: 180}],
+        "Burgers": [{n: "Veg Crispy Burger", p: 90}, {n: "Cheese Burger", p: 120}, {n: "Chicken Maharaja", p: 180}, {n: "Grilled Sandwich", p: 100}, {n: "Paneer Sandwich", p: 110}],
+        "Pizza": [{n: "Margherita", p: 190}, {n: "Farmhouse Pizza", p: 280}, {n: "Pepperoni Special", p: 350}, {n: "Garlic Bread Sticks", p: 120}],
+        "Biryani": [{n: "Dum Biryani (Chicken)", p: 250}, {n: "Mutton Biryani", p: 380}, {n: "Veg Biryani", p: 180}, {n: "Egg Biryani", p: 190}, {n: "Prawns Biryani", p: 320}],
+        "Starters": [{n: "Paneer Tikka", p: 200}, {n: "Chicken Tandoori (Half)", p: 300}, {n: "Fish Fingers", p: 240}, {n: "Crispy Corn", p: 150}, {n: "Seekh Kebab", p: 280}],
+        "CoolDrinks": [{n: "Fresh Lime Soda", p: 40}, {n: "Mango Lassi", p: 70}, {n: "Coke (500ml)", p: 45}, {n: "Cold Coffee", p: 90}, {n: "Oreo Shake", p: 120}, {n: "Virgin Mojito", p: 110}],
+        "HotDrinks": [{n: "Filter Coffee", p: 30}, {n: "Masala Chai", p: 20}, {n: "Green Tea", p: 35}, {n: "Hot Chocolate", p: 80}, {n: "Badam Milk", p: 50}],
+        "Desserts": [{n: "Gulab Jamun (2pc)", p: 60}, {n: "Ice Cream Scoop", p: 70}, {n: "Chocolate Brownie", p: 120}, {n: "Fruit Salad", p: 100}, {n: "Ras Malai", p: 80}]
+    };
+
+    let currentUser = null;
+    let userData = {};
+    let currentFilter = 'all';
+
+    function toggleAuth(showLogin) {
+        document.getElementById('registerBox').classList.toggle('hidden', showLogin);
+        document.getElementById('loginBox').classList.toggle('hidden', !showLogin);
+    }
+
+    function handleRegister() {
+        const name = document.getElementById('regName').value.trim();
+        const pass = document.getElementById('regPass').value;
+        const confirm = document.getElementById('regConfirm').value;
+        if (!name || !pass) return alert("Fill all fields");
+        if (pass !== confirm) return alert("Passwords do not match");
+        
+        // Key logic: Store users separately using "user_" prefix
+        if (localStorage.getItem(`user_${name}`)) return alert("User already exists");
+        
+        const newUser = { 
+            name, 
+            password: pass, 
+            wallet: 0, 
+            earned: 0, 
+            used: 0, 
+            history: [] 
+        };
+
+        localStorage.setItem(`user_${name}`, JSON.stringify(newUser));
+        alert("Account Created! Please Login.");
+        toggleAuth(true);
+    }
+
+    function handleLogin() {
+        const name = document.getElementById('loginId').value.trim();
+        const pass = document.getElementById('loginPass').value;
+        const remember = document.getElementById('rememberMe').checked;
+
+        const stored = localStorage.getItem(`user_${name}`);
+        if (!stored) return alert("User not found");
+
+        const user = JSON.parse(stored);
+        if (user.password !== pass) return alert("Wrong password");
+
+        if (remember) localStorage.setItem("activeSession", name);
+        loginUser(user);
+    }
+
+    function loginUser(user) {
+        currentUser = user.name;
+        userData = user;
+        document.getElementById('authContainer').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        document.getElementById('userWelcome').innerText = "Welcome, " + user.name;
+        updateUI();
+        showSection('summarySection');
+    }
+
+    function logout() { 
+        localStorage.removeItem("activeSession"); 
+        location.reload(); 
+    }
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const btn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.innerText.includes(id.replace('Section','')));
+        if(btn) btn.classList.add('active');
+    }
+
+    function updateUI() {
+        document.getElementById('navBalance').innerText = userData.wallet;
+        document.getElementById('sumBalance').innerText = userData.wallet;
+        document.getElementById('sumEarned').innerText = userData.earned;
+        document.getElementById('sumUsed').innerText = userData.used;
+        renderHistory();
+        // Crucial: Save the updated userData back to LocalStorage whenever anything changes
+        localStorage.setItem(`user_${currentUser}`, JSON.stringify(userData));
+    }
+
+    function addHistory(msg, type) {
+        userData.history.unshift({ 
+            msg, 
+            type, 
+            date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString() 
+        });
+        updateUI();
+    }
+
+    function filterHistory(type, btn) {
+        currentFilter = type;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const list = document.getElementById('historyList');
+        list.innerHTML = "";
+        
+        const filteredData = currentFilter === 'all' 
+            ? userData.history 
+            : userData.history.filter(h => h.type === currentFilter);
+
+        filteredData.forEach(h => {
+            let typeClass = "";
+            let tagText = "";
+            switch(h.type) {
+                case 'earn': typeClass = "hist-earn"; tagText = "Reward"; break;
+                case 'order': typeClass = "hist-order"; tagText = "Food Order"; break;
+                case 'donation': typeClass = "hist-donation"; tagText = "Donation"; break;
+                case 'spend': typeClass = "hist-spend"; tagText = "Payment"; break;
+            }
+
+            list.innerHTML += `
+                <div class="history-item ${typeClass}">
+                    <div class="hist-content">
+                        <span class="hist-tag" style="color: var(--history-${h.type})">${tagText}</span>
+                        <span>${h.msg}</span>
+                        <span class="hist-date">${h.date}</span>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function updateWastePreview() {
+        const type = document.getElementById('wasteType').value;
+        const reward = (type === "Plastic") ? 2 : 1;
+        const weightMap = { "Plastic": "0.3 kg", "Wet": "1.2 kg", "Dry": "0.8 kg", "Glass": "1.5 kg" };
+        document.getElementById('previewReward').innerText = reward;
+        document.getElementById('previewWeight').innerText = weightMap[type];
+    }
+
+    function scanWaste() {
+        const type = document.getElementById('wasteType').value;
+        const reward = (type === "Plastic") ? 2 : 1;
+        userData.wallet += reward; userData.earned += reward;
+        addHistory(`♻️ ${type} Waste Reward: +₹${reward}`, 'earn');
+        alert(`₹${reward} rewarded! Your progress is saved.`);
+    }
+
+    function showFoodGroups() {
+        const inputVal = document.getElementById('resSelectorInput').value;
+        document.getElementById('foodGroupSection').classList.toggle('hidden', inputVal === "");
+    }
+
+    function populateDetailedMenu() {
+        const group = document.getElementById('cuisineGroup').value;
+        const sel = document.getElementById('detailedFoodItem');
+        if (!group) {
+            document.getElementById('menuSelectionArea').classList.add('hidden');
+            return;
+        }
+        document.getElementById('menuSelectionArea').classList.remove('hidden');
+        sel.innerHTML = "";
+        megaMenu[group].forEach(item => {
+            let opt = document.createElement('option');
+            opt.value = item.p;
+            opt.innerText = `${item.n} - ₹${item.p}`;
+            sel.appendChild(opt);
+        });
+    }
+
+    function finalizeFoodOrder() {
+        const resInput = document.getElementById('resSelectorInput').value;
+        const price = Number(document.getElementById('detailedFoodItem').value);
+        const name = document.getElementById('detailedFoodItem').options[document.getElementById('detailedFoodItem').selectedIndex].text.split(' - ')[0];
+        const pay = document.getElementById('finalPayMethod').value;
+        
+        let reward = 0;
+        if(document.getElementById('ecoBag').checked) reward++;
+        if(document.getElementById('ecoBox').checked) reward++;
+        if(document.getElementById('ecoCutlery').checked) reward++;
+
+        if(pay === 'Online') {
+            if(userData.wallet < price) return alert("Insufficient wallet balance!");
+            userData.wallet -= price;
+            userData.used += price;
+        }
+        userData.wallet += reward;
+        userData.earned += reward;
+        addHistory(`🍴 Order: ${name} from ${resInput} via ${pay}. Eco-Reward: +₹${reward}`, 'order');
+        alert("Order Successful! Details saved to your account.");
+        ['ecoBag', 'ecoBox', 'ecoCutlery'].forEach(id => document.getElementById(id).checked = false);
+    }
+
+    function processPayment() {
+        const amt = Number(document.getElementById('payAmount').value);
+        if (amt > userData.wallet) return alert("Insufficient balance");
+        userData.wallet -= amt; userData.used += amt;
+        addHistory(`📱 Paid ₹${amt}`, 'spend');
+        document.getElementById('qrInputArea').classList.add('hidden');
+    }
+
+    function processDonation() {
+        const amt = Number(document.getElementById('donAmount').value);
+        if (amt > userData.wallet) return alert("Insufficient balance");
+        userData.wallet -= amt; userData.used += amt;
+        addHistory(`❤️ Donated ₹${amt}`, 'donation');
+    }
+
+    window.onload = () => {
+        const savedSessionName = localStorage.getItem("activeSession");
+        if (savedSessionName) {
+            const savedData = localStorage.getItem(`user_${savedSessionName}`);
+            if (savedData) loginUser(JSON.parse(savedData));
+        }
+        updateWastePreview();
+    };
+</script>
+</body>
+</html>
